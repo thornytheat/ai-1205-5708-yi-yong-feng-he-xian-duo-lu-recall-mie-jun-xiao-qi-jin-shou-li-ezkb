@@ -6,27 +6,43 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from surgical_suture_recall.core import SterileSQLiteStore
+from surgical_suture_recall.core import LotIsolationRegistry, SterileSQLiteStore
 from surgical_suture_recall.eto_sterile_ban_gate.contracts import BanDecision
 from surgical_suture_recall.suture_ips_calibrator.contracts import CalibrationResult
 from surgical_suture_recall.suture_recall_audit.contracts import (
     BatchEvalSummary,
+    LatePositiveReport,
     ProcurementAuditRecord,
     QueryEvalCase,
     QueryEvalMetrics,
+    RecallOrder,
+)
+from surgical_suture_recall.suture_recall_audit.positive_recall import (
+    PositiveRecallRegistrar,
 )
 from surgical_suture_recall.suture_recall_audit.recall_ledger import (
     RecallAuditLedger,
     compute_safe_query_metrics,
     summarize_eval_cases,
 )
+from surgical_suture_recall.suture_spec_lexer.contracts import SutureSpecRecord
 
 
 class SutureRecallAuditService:
     """Evaluates retrieval quality safely and persists procurement/ban audit manifests."""
 
-    def __init__(self, db_store: SterileSQLiteStore, receipt_dir: Path | None = None) -> None:
+    def __init__(
+        self,
+        db_store: SterileSQLiteStore,
+        receipt_dir: Path | None = None,
+        isolation_registry: LotIsolationRegistry | None = None,
+    ) -> None:
         self._ledger = RecallAuditLedger(db_store=db_store, receipt_dir=receipt_dir)
+        self._isolation_registry = isolation_registry or LotIsolationRegistry(db_store)
+        self._positive_recall = PositiveRecallRegistrar(
+            db_store=db_store,
+            isolation_registry=self._isolation_registry,
+        )
 
     def evaluate_ranking(
         self,
@@ -124,3 +140,26 @@ class SutureRecallAuditService:
     def list_audit_entries(self, limit: int = 20) -> list[dict[str, Any]]:
         """Query recent audit ledger records."""
         return self._ledger.fetch_recent_entries(limit=limit)
+
+    def ingest_late_positive_report(
+        self,
+        report: LatePositiveReport,
+        catalog_records: list[SutureSpecRecord],
+        policy_version: int,
+        policy_hash: str,
+    ) -> RecallOrder:
+        """Adjudicate recall scope for a late positive report and issue the recall order."""
+        return self._positive_recall.ingest(
+            report=report,
+            catalog_records=catalog_records,
+            policy_version=policy_version,
+            policy_hash=policy_hash,
+        )
+
+    def list_recall_orders(self, limit: int = 20) -> list[dict[str, Any]]:
+        """List persisted warehouse recall orders newest-first."""
+        return self._isolation_registry.list_recall_orders(limit=limit)
+
+    def recall_order_for_report(self, report_id: str) -> dict[str, Any] | None:
+        """Fetch the recall order previously issued for a positive report, if any."""
+        return self._isolation_registry.recall_order_for_report(report_id)

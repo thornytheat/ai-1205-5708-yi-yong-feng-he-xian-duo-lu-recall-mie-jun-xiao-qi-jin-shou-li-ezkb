@@ -31,6 +31,8 @@ class SutureAPIApp:
         {"method": "POST", "path": "/api/v1/suture/policy/publish", "module": "M6 sterile_policy_store", "desc": "Publish optimistic-locked policy version"},
         {"method": "POST", "path": "/api/v1/suture/audit/evaluate", "module": "M7 suture_recall_audit", "desc": "Run safe NDCG/Recall@k benchmark"},
         {"method": "GET", "path": "/api/v1/suture/audit/ledger", "module": "M7 suture_recall_audit", "desc": "Query SQLite WAL audit ledger"},
+        {"method": "POST", "path": "/api/v1/suture/recall/positive-report", "module": "M7 suture_recall_audit", "desc": "Ingest late positive report & issue recall order"},
+        {"method": "GET", "path": "/api/v1/suture/recall/orders", "module": "M7 suture_recall_audit", "desc": "List warehouse recall orders"},
         {"method": "POST", "path": "/api/v1/suture/recommend", "module": "pipeline", "desc": "End-to-end eligible & banned lists"},
     )
 
@@ -167,6 +169,20 @@ class SutureAPIApp:
             if verb == "GET" and path == "/api/v1/suture/audit/ledger":
                 limit = int(qparams.get("limit", ["20"])[0])
                 return HTTPStatus.OK, {"entries": self.pipeline.audit.list_audit_entries(limit=limit)}
+            if verb == "POST" and path == "/api/v1/suture/recall/positive-report":
+                return HTTPStatus.OK, self.pipeline.ingest_late_positive_report(body)
+            if verb == "GET" and path == "/api/v1/suture/recall/orders":
+                report_id = qparams.get("report_id", [None])[0]
+                if report_id:
+                    order = self.pipeline.audit.recall_order_for_report(report_id)
+                    if order is None:
+                        return HTTPStatus.NOT_FOUND, {
+                            "error": "RECALL_ORDER_NOT_FOUND",
+                            "message": f"No recall order recorded for report {report_id}",
+                        }
+                    return HTTPStatus.OK, {"recall_order": order}
+                limit = int(qparams.get("limit", ["20"])[0])
+                return HTTPStatus.OK, {"recall_orders": self.pipeline.list_recall_orders(limit=limit)}
             if verb == "POST" and path == "/api/v1/suture/recommend":
                 res = self.pipeline.recommend(
                     query_text=str(body.get("query", "")),

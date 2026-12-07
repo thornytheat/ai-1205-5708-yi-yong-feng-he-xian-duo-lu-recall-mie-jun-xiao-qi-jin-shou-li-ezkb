@@ -14,7 +14,7 @@
 4. `eto_sterile_ban_gate`：EtO 灭菌效期半开区间 `[sterile_at, expires_at)` 校验、生物指示剂（BI）阳性召回、EtO 残留超限拦截与多规则优先级裁决。
 5. `suture_ips_calibrator`：Welford Z-Score 标准化 + RRF 秩融合 + 逆倾向加权（IPS/SNIPS）曝光位置纠偏与禁售批次隔离。
 6. `sterile_policy_store`：SQLite WAL 事务版本表、`expected_version` 乐观锁更新、生效窗口重叠检测与跨模块缓存失效广播。
-7. `suture_recall_audit`：空正样本安全 `NDCG@k` / `Recall@k` / `BanLeakageRate` 评测、双清单生成及 SQLite 审计台账落盘。
+7. `suture_recall_audit`：空正样本安全 `NDCG@k` / `Recall@k` / `BanLeakageRate` 评测、双清单生成、SQLite 审计台账落盘，以及迟到 BI 阳性报告的追回范围裁定、批号隔离与仓库追回单签发（`report_id` 幂等）。
 
 ## 快速运行
 
@@ -43,4 +43,5 @@ docker compose up --build
 - `POST /api/v1/suture/rank/calibrate`：多路融合与 IPS 曝光位置纠偏
 - `GET /api/v1/suture/policy` & `POST /api/v1/suture/policy/publish`：策略读取与乐观锁发布
 - `POST /api/v1/suture/audit/evaluate` & `GET /api/v1/suture/audit/ledger`：离线评测与审计台账
+- `POST /api/v1/suture/recall/positive-report` & `GET /api/v1/suture/recall/orders`：迟到阳性报告接入（裁定追回范围、批号隔离、倒填生效日回执追溯）与仓库追回单查询
 - `POST /api/v1/suture/recommend`：端到端生成可采缝线单与召回禁售单

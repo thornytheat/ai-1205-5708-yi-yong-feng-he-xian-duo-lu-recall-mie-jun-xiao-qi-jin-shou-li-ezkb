@@ -39,6 +39,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     audit_p = sub.add_parser("audit-log", help="Display recent SQLite WAL audit ledger entries.")
     audit_p.add_argument("--limit", type=int, default=10, help="Maximum entries to return.")
+
+    pos_p = sub.add_parser(
+        "positive-report",
+        help="Ingest a late BI positive report JSON file and issue a warehouse recall order.",
+    )
+    pos_p.add_argument("--payload-file", required=True, help="Path to late positive report JSON.")
+
+    orders_p = sub.add_parser("recall-orders", help="List warehouse recall orders from positive reports.")
+    orders_p.add_argument("--limit", type=int, default=10, help="Maximum orders to return.")
     return parser
 
 
@@ -79,6 +88,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
         elif args.command == "audit-log":
             out = {"entries": pipeline.audit.list_audit_entries(limit=args.limit)}
+        elif args.command == "positive-report":
+            with open(args.payload_file, "r", encoding="utf-8") as handle:
+                report_payload = json.load(handle)
+            out = pipeline.ingest_late_positive_report(report_payload)
+        elif args.command == "recall-orders":
+            out = {"recall_orders": pipeline.list_recall_orders(limit=args.limit)}
         else:
             parser.error(f"Unknown command: {args.command}")
             return 2

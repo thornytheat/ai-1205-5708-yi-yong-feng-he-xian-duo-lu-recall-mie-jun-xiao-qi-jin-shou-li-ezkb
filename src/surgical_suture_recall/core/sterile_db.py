@@ -19,6 +19,7 @@ class ReasonCode(StrEnum):
 
     ELIGIBLE_ACTIVE = "ELIGIBLE_ACTIVE"
     BI_FAILURE_RECALL = "BI_FAILURE_RECALL"
+    POSITIVE_LOT_ISOLATION = "POSITIVE_LOT_ISOLATION"
     ETO_RESIDUAL_OVERLIMIT = "ETO_RESIDUAL_OVERLIMIT"
     LOT_EXPIRED_BOUNDARY = "LOT_EXPIRED_BOUNDARY"
     LOT_NOT_YET_STERILIZED = "LOT_NOT_YET_STERILIZED"
@@ -222,6 +223,37 @@ class SterileSQLiteStore:
                     policy_hash TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS positive_reports (
+                    report_id TEXT PRIMARY KEY,
+                    reported_lot_fragment TEXT NOT NULL,
+                    effective_from TEXT NOT NULL,
+                    report_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS recall_orders (
+                    order_id TEXT PRIMARY KEY,
+                    report_id TEXT NOT NULL UNIQUE,
+                    order_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS lot_isolations (
+                    isolation_id TEXT PRIMARY KEY,
+                    report_id TEXT NOT NULL,
+                    lot_no TEXT NOT NULL,
+                    sku_ids_json TEXT NOT NULL,
+                    scope_kind TEXT NOT NULL,
+                    effective_from TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS isolation_meta (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    generation INTEGER NOT NULL
                 );
                 """
             )

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Protocol
+
+from surgical_suture_recall.core.isolation_registry import IsolationSnapshot
 
 
 @dataclass(frozen=True)
@@ -56,3 +59,10 @@ class GateEvaluationBatch:
     banned_skus: tuple[str, ...] = ()
     decisions: dict[str, BanDecision] = field(default_factory=dict)
     overlap_conflicts: tuple[str, ...] = ()
+
+
+class LotIsolationView(Protocol):
+    """Read-only view of active late-positive-report lot isolations."""
+
+    def snapshot(self) -> IsolationSnapshot:
+        """Return a consistent snapshot of isolation generation and active isolations."""

@@ -36,12 +36,17 @@
 | 空集与零正样本安全评测 (全部匹配批次被禁售或无库存规格导致 `relevant_skus` 为空集) | 计算 `NDCG/Recall` 时 `0/0` 除零崩溃或误报虚高指标 | 显式标注 `EMPTY_RELEVANT_SET` 并分别汇总有效查询与空集查询 | `src/surgical_suture_recall/suture_recall_audit/recall_ledger.py:27` | `tests/test_suture_recall_audit.py::TestSutureRecallAudit::test_empty_relevant_set_safe_ndcg_recall` |
 | 多路异构分数融合与位置纠偏 | BM25 与致密向量量纲悬殊且首屏高频批号垄断目录曝光；直觉处理易导致：原始分直接相加致某路失真，目录尾部高质缝线长期被埋没 | Welford Z-Score + RRF 尺度不变融合结合 IPS/SNIPS 曝光纠偏 | `src/surgical_suture_recall/suture_ips_calibrator/ips_fusion.py:112` | `tests/test_suture_ips_calibrator.py::TestSutureIPSCalibrator::test_scale_invariance_and_ips_tail_recall` |
 | 版本与参数变更缓存自动失效 | 上游 EtO 召回策略发布新版本后下游仍复用旧缓存命中结果；直觉处理易导致：静默返回旧版缓存中的已召回批号导致医疗安全隐患 | 以 `(policy_version, policy_hash)` 作缓存键并在发布时主动清空下游缓存 | `src/surgical_suture_recall/needle_bm25_recall/sparse_matcher.py:80` | `tests/test_needle_bm25_recall.py::TestNeedleBM25Recall::test_policy_hash_cache_invalidation` |
+| 迟到阳性报告追回范围裁定 | 报告批号抄写不全；等核齐才停发会漏掉正在备货的缝线，把相近批号全追回又会耽误已核实无关批次的手术备线 | 系统裁定：归一化精确命中必追回；前缀相近批号立即召回隔离不停发等待；已核实无关批号排除出追回范围；过短片段禁用前缀扩展防误伤 | `src/surgical_suture_recall/suture_recall_audit/positive_recall.py:58` | `tests/test_late_positive_recall.py::TestLatePositiveRecall::test_scope_adjudication_prefix_suspects_and_verified_unrelated` |
+| 倒填生效日的回执追溯 | 阳性报告生效日早于到账日，生效以来已签发的可采回执需全部追回，且原始回执不得被篡改 | 签发事务内扫描 `PROCUREMENT_RECOMMENDATION` 台账，按解析后时间戳过滤并记录命中批号；原回执不可变仍可查 | `src/surgical_suture_recall/suture_recall_audit/positive_recall.py:282` | `tests/test_late_positive_recall.py::TestLatePositiveRecall::test_backfilled_effective_date_traces_receipts_and_keeps_originals` |
+| 阳性隔离与并发推荐竞态 | 隔离生效瞬间并发推荐仍可能复用旧闸门缓存，把隔离批号列为可采 | 隔离代际（`isolation_meta.generation`）纳入闸门判定缓存键，提交即单调递增使旧判定失效；IPS 校准缓存键含禁售摘要随之失效 | `src/surgical_suture_recall/eto_sterile_ban_gate/sterile_guard.py:165` | `tests/test_late_positive_recall.py::TestLatePositiveRecall::test_concurrent_recommendations_never_list_isolated_lot` |
+| 阳性报告重试幂等 | 同一报告网络重试/重复上报不得重复签发追回单、重复隔离 | `report_id` 主键幂等锚点，`BEGIN IMMEDIATE` 单事务内查重 + 写入 + 代际递增，冲突时回放已存追回单 | `src/surgical_suture_recall/suture_recall_audit/positive_recall.py:132` | `tests/test_late_positive_recall.py::TestLatePositiveRecall::test_retry_same_report_does_not_create_new_recall_order` |
 
 ## 4. 核心不变式与一致性约束
 
 - 数值精度不变量：`LogSumExp` 与 Softmax 在 `±500` 极端输入下相对 80 位 `decimal.Decimal` 参考基线最大绝对误差 `< 1e-6`。
 - 尺度不变性与禁售零泄露不变量：任意正倍数缩放 BM25 原始分后最终融合排序完全一致；所有被 EtO 闸门判禁的 SKU 绝不进入 `eligible_procurement_list`（`max_ban_leakage_rate == 0.0`）。
 - 跨模块传播不变量：`sterile_policy_store` 发布新策略版本后，同步使 `eto_sterile_ban_gate`、`suture_ips_calibrator`、`needle_bm25_recall` 缓存失效并写入 `suture_recall_audit` 台账。
+- 阳性隔离零泄露不变量：迟到阳性报告提交生效后，任何新评估的推荐结果不得把隔离批号列入 `eligible_procurement_list`；同一 `report_id` 重试在全库范围内至多存在一张追回单。
 
 ## 5. 运行边界与非目标范围
 

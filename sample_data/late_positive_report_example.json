@@ -1,0 +1,8 @@
+{
+  "report_id": "BI-RPT-20261207-001",
+  "lot_no": "ETO-202604",
+  "effective_from": "2026-10-01T00:00:00Z",
+  "reported_at": "2026-12-07T09:30:00Z",
+  "verified_unrelated_lot_nos": ["ETO-202604-S05"],
+  "note": "迟到BI阳性报告：批号抄写不全，仅前段 ETO-202604 可辨；ETO-202604-S05 已复验无关。"
+}

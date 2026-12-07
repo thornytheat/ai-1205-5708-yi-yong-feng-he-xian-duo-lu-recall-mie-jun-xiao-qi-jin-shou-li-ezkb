@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from surgical_suture_recall.core import (
+    LotIsolationRegistry,
     StaleVersionError,
     SterileSQLiteStore,
     load_json_file,
@@ -26,6 +27,7 @@ from surgical_suture_recall.suture_ips_calibrator import (
     SutureIPSCalibratorService,
 )
 from surgical_suture_recall.suture_recall_audit import (
+    LatePositiveReport,
     QueryEvalCase,
     SutureRecallAuditService,
 )
@@ -96,10 +98,15 @@ class SutureProcurementPipeline:
         self.lexer = SutureSpecLexerService()
         self.bm25 = NeedleBM25Service(config=bm25_cfg)
         self.tissue_vec = TissueVectorService(config=tv_cfg)
-        self.sterile_gate = EtOSterileBanService()
+        self.isolation_registry = LotIsolationRegistry(self._db_store)
+        self.sterile_gate = EtOSterileBanService(isolation_view=self.isolation_registry)
         self.ips_calibrator = SutureIPSCalibratorService(config=ips_cfg)
         self.policy_store = SterilePolicyService(db_store=self._db_store, snapshot_dir=state_dir)
-        self.audit = SutureRecallAuditService(db_store=self._db_store, receipt_dir=state_dir)
+        self.audit = SutureRecallAuditService(
+            db_store=self._db_store,
+            receipt_dir=state_dir,
+            isolation_registry=self.isolation_registry,
+        )
 
         # Wire cross-module propagation: policy publish invalidates M4/M5/M2 and logs to M7
         self.policy_store.register_cache_target("eto_sterile_ban_gate", self.sterile_gate)
@@ -257,6 +264,36 @@ class SutureProcurementPipeline:
         """Publish a new EtO policy version and propagate invalidation across modules."""
         req = PolicyPublishRequest.from_dict(payload)
         return self.policy_store.publish_policy(req)
+
+    def ingest_late_positive_report(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Ingest a late BI positive report: adjudicate recall scope, isolate lots, trace receipts."""
+        report = LatePositiveReport.from_dict(payload)
+        policy = self.active_policy
+        order = self.audit.ingest_late_positive_report(
+            report=report,
+            catalog_records=self._records,
+            policy_version=policy.version,
+            policy_hash=policy.policy_hash,
+        )
+        receipt_file: str | None = None
+        if not order.idempotent_replay:
+            receipt_file = self.audit.export_receipt(
+                f"recall_order_{order.order_id}.json",
+                order.to_dict(),
+            )
+        return {
+            "recall_order": order.to_dict(),
+            "receipt_file": receipt_file,
+            "policy": {
+                "policy_id": policy.policy_id,
+                "version": policy.version,
+                "policy_hash": policy.policy_hash,
+            },
+        }
+
+    def list_recall_orders(self, limit: int = 20) -> list[dict[str, Any]]:
+        """List warehouse recall orders issued from late positive reports."""
+        return self.audit.list_recall_orders(limit=limit)
 
     def evaluate_benchmark(self, top_k: int = 5) -> dict[str, Any]:
         """Run all clinical benchmark queries and return safe IR & ban leakage metrics."""

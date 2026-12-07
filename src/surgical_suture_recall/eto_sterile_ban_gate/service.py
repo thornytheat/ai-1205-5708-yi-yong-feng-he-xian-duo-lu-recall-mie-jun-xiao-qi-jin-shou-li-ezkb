@@ -5,6 +5,7 @@ from __future__ import annotations
 from surgical_suture_recall.eto_sterile_ban_gate.contracts import (
     BanDecision,
     GateEvaluationBatch,
+    LotIsolationView,
 )
 from surgical_suture_recall.eto_sterile_ban_gate.sterile_guard import EtOSterileGuard
 from surgical_suture_recall.sterile_policy_store.contracts import SterilePolicySnapshot
@@ -14,8 +15,8 @@ from surgical_suture_recall.suture_spec_lexer.contracts import SutureSpecRecord
 class EtOSterileBanService:
     """Evaluates EtO lot validity, BI recalls, residual limits, and policy rule conflicts."""
 
-    def __init__(self) -> None:
-        self._guard = EtOSterileGuard()
+    def __init__(self, isolation_view: LotIsolationView | None = None) -> None:
+        self._guard = EtOSterileGuard(isolation_view=isolation_view)
 
     def evaluate_candidates(
         self,
