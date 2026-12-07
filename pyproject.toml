@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "surgical-suture-recall"
+version = "0.1.0"
+description = "Hospital absorbable surgical suture multi-way recall and EtO sterilization expiry ban linkage engine."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

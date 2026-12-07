@@ -1,0 +1,69 @@
+{
+  "dataset_id": "CLINICAL-QUERY-BENCH-2026Q4",
+  "queries": [
+    {
+      "query_id": "Q-01",
+      "raw_query": "腹腔深部筋膜 可吸收 2-0 PGLA 1/2弧 圆针 26mm 需21天张力维持",
+      "department": "GENERAL_SURGERY",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": ["SUT-PGLA-20-12T26-A", "SUT-PGLA-20-12T26-TAIL"],
+      "scenario_tag": "standard_absorbable_fascia"
+    },
+    {
+      "query_id": "Q-02",
+      "raw_query": "３－０ 维乔 1/2圆 圆针 22mm 胃肠吻合 可吸收 14天张力",
+      "department": "GENERAL_SURGERY",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": ["SUT-PGLA-30-12T22-TAIL", "SUT-PGA-30-12T22-A"],
+      "scenario_tag": "fullwidth_alias_and_boundary_expiry_exclusion"
+    },
+    {
+      "query_id": "Q-03",
+      "raw_query": "皮肤真皮内美容缝合 4-0 单乔 3/8弧 反角针 16mm 可吸收",
+      "department": "PLASTIC_SURGERY",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": ["SUT-MONO-40-38RC16-A", "SUT-MONO-40-38RC19-TAIL"],
+      "scenario_tag": "subcuticular_cosmetic_ips_tail_recall"
+    },
+    {
+      "query_id": "Q-04",
+      "raw_query": "肌腱修复 0号 PDS 单丝慢吸收 1/2弧 圆针 36mm 需60天长期张力",
+      "department": "ORTHOPEDICS",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": ["SUT-PDS-0-12T36-A", "SUT-PDS-0-12T36-TAIL"],
+      "scenario_tag": "long_tensile_retention_pds"
+    },
+    {
+      "query_id": "Q-05",
+      "raw_query": "心血管吻合 4-0 普理灵 不可吸收 3/8弧 圆针 13mm",
+      "department": "CARDIOTHORACIC",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": ["SUT-PROL-40-38T13-A"],
+      "scenario_tag": "non_absorbable_vascular"
+    },
+    {
+      "query_id": "Q-06",
+      "raw_query": "骨科筋膜 2-0 PDS 1/2圆 31mm 可吸收",
+      "department": "ORTHOPEDICS",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": [],
+      "scenario_tag": "all_matching_lot_banned_empty_relevant"
+    },
+    {
+      "query_id": "Q-07",
+      "raw_query": "9-0 钛合金神经吻合微针 特殊定制不可吸收",
+      "department": "NEUROSURGERY",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": [],
+      "scenario_tag": "empty_relevant_unstocked_spec"
+    },
+    {
+      "query_id": "Q-08",
+      "raw_query": "小儿外科精细缝合 4-0 PGLA 1/2弧 圆针 17mm 可吸收 14天张力",
+      "department": "PEDIATRIC",
+      "check_timestamp": "2026-10-15T08:00:00Z",
+      "relevant_sku_ids": ["SUT-PGLA-40-12T17-A"],
+      "scenario_tag": "pediatric_fine_taper"
+    }
+  ]
+}

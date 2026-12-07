@@ -1,0 +1,48 @@
+{
+  "bm25": {
+    "k1": 1.5,
+    "b": 0.72,
+    "delta": 0.5,
+    "field_weights": {
+      "usp_gauge": 3.0,
+      "material_family": 2.6,
+      "needle_geometry": 2.2,
+      "clinical_indication": 1.4,
+      "sku_code": 2.8
+    },
+    "cache_capacity": 256
+  },
+  "tissue_vector": {
+    "temperature": 0.35,
+    "half_life_weight": 0.42,
+    "cosine_weight": 0.58,
+    "absorbability_mismatch_penalty": 0.65
+  },
+  "ips_calibration": {
+    "propensity_alpha": 0.55,
+    "propensity_min": 0.18,
+    "max_ips_weight": 5.5,
+    "rrf_k": 30,
+    "zscore_weight": 0.55,
+    "rrf_weight": 0.45,
+    "bm25_channel_weight": 0.52,
+    "dense_channel_weight": 0.48,
+    "softmax_temperature": 0.85,
+    "ips_boost_strength": 0.25
+  },
+  "sterile_gate": {
+    "default_eto_shelf_life_days": 730,
+    "near_expiry_warning_days": 30,
+    "rule_priorities": {
+      "BI_FAILURE_RECALL": 100,
+      "ETO_RESIDUAL_OVERLIMIT": 90,
+      "LOT_EXPIRED_BOUNDARY": 85,
+      "PACKAGING_BREACH_HOLD": 70,
+      "DEPT_ALLOCATION_BLOCK": 50
+    }
+  },
+  "evaluation": {
+    "default_k": 5,
+    "strict_zero_ban_leakage": true
+  }
+}

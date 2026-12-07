@@ -1,0 +1,10 @@
+services:
+  surgical-suture-recall:
+    build: .
+    ports:
+      - "${PORT:-18608}:8000"
+    environment:
+      - SUTURE_CONFIG_PATH=/app/configs/sterile_policy.json
+      - SUTURE_DATA_DIR=/app/sample_data
+      - SUTURE_STATE_DIR=/tmp/surgical_suture_recall
+    restart: unless-stopped
